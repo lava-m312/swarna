@@ -642,15 +642,23 @@ function renderAdminPayments(){
       </tr>`;
     }).join('')}</tbody></table></div></div>`;
 }
-function deleteBill(apptId){
+async function deleteBill(apptId){
   if(!confirm('Are you sure you want to delete this bill record? This will permanently remove the bill and transaction.')) return;
   const idx = DB.appointments.findIndex(a => (a._id && String(a._id) === String(apptId)) || String(a.id) === String(apptId));
   if(idx !== -1){
     const target = DB.appointments[idx];
+    if(target._id){
+      const res = await apiDeleteBill(target._id);
+      if(res && res.error && res.status !== 404){
+        toast(res.error, 'error');
+        return;
+      }
+    } else {
+      await apiDeleteBill(target.id);
+    }
     DB.appointments.splice(idx, 1);
     saveDB();
-    apiDeleteBill(target._id || target.id);
-    toast('Bill deleted successfully', 'success');
+    toast('Bill deleted permanently', 'success');
     renderAdminPayments();
   }
 }

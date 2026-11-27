@@ -576,10 +576,19 @@ app.patch('/api/appointments/:id/status', async (req, res) => {
 
 app.delete('/api/appointments/:id', async (req, res) => {
   try {
-    const apptId = Number(req.params.id);
-    const result = await Appointment.deleteOne({ id: apptId });
-    if (result.deletedCount === 0) return res.status(404).json({ error: 'Bill/Appointment not found' });
-    res.json({ message: 'Bill deleted successfully' });
+    const rawId = req.params.id;
+    let result;
+    if (/^[0-9a-fA-F]{24}$/.test(rawId)) {
+      result = await Appointment.deleteOne({ _id: rawId });
+    } else {
+      const apptId = Number(rawId);
+      if (isNaN(apptId)) return res.status(400).json({ error: 'Invalid appointment ID' });
+      result = await Appointment.deleteOne({ id: apptId });
+    }
+    if (!result || result.deletedCount === 0) {
+      return res.status(404).json({ error: 'Bill/Appointment not found' });
+    }
+    res.json({ message: 'Bill deleted successfully', deletedCount: result.deletedCount });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

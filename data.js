@@ -614,9 +614,15 @@ async function apiDeleteStaffAccount(uid) {
 
 async function apiDeleteBill(apptId) {
   try {
-    await fetch(`${API_BASE_URL}/appointments/${apptId}`, { method: 'DELETE' });
+    const res = await fetch(`${API_BASE_URL}/appointments/${apptId}`, { method: 'DELETE' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return { error: err.error || 'Failed to delete bill on server', status: res.status };
+    }
+    return await res.json();
   } catch (e) {
-    console.warn('API delete appointment failed');
+    console.warn('API delete appointment failed', e);
+    return { error: 'Network error deleting bill' };
   }
 }
 
