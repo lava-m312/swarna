@@ -56,7 +56,7 @@ const DB = {
   businessConfig: {
     name: "Swarna's Unisex Saloon & Spa",
     gstRegistered: true,
-    gstin: '29AAACS1234A1Z5',
+    gstin: '29DMUPN1105E1ZY',
     state: 'Karnataka',
     stateCode: '29',
     serviceCategory: 'Group 99972 - Beauty and Physical Well-being Services',

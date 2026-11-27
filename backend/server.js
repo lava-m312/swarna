@@ -65,11 +65,11 @@ async function getNextId(Model) {
 const BUSINESS_CONFIG = {
   name: "Swarna's Unisex Saloon & Spa",
   gstRegistered: true,
-  gstin: '29AAACS1234A1Z5',
+  gstin: '29DMUPN1105E1ZY',
   state: 'Karnataka',
   stateCode: '29',
   address: 'Mig34 1st Floor, KKHB Colony, Adichunchanagiri Road, RMP Quarters Rd, LIG 3rd Stage, Kuvempu Nagara, Mysuru, Karnataka 570023',
-  phone: '+91 98765 43210',
+  phone: '+91 95918 17071',
   serviceCategory: 'Group 99972 - Beauty and Physical Well-being Services',
   defaultGstRate: 5,
   cgstRate: 2.5,

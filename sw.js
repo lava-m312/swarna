@@ -2,7 +2,7 @@
 // CHANGED sw.js on every deploy and installs the new worker automatically.
 // BUILD_TIMESTAMP is replaced at deploy-time by the vercel.json build step
 // — but even without that, every Git push changes this file, triggering an update.
-const CACHE_NAME = 'swarna-spa-v1.0.6-20261112-checkin-fix';
+const CACHE_NAME = 'swarna-spa-v1.0.7-20261127-bill-fixes';
 
 const STATIC_ASSETS = [
   '/',

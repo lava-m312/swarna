@@ -1401,7 +1401,7 @@ function generateBill(apptId){
   }
   if(gstinHeader){
     gstinHeader.style.display = isRegistered ? 'block' : 'none';
-    gstinHeader.textContent = 'GSTIN: ' + (DB.businessConfig?.gstin || '29AAACS1234A1Z5');
+    gstinHeader.textContent = 'GSTIN: ' + (DB.businessConfig?.gstin || '29DMUPN1105E1ZY');
   }
 
   // Check for historical invoice (created prior to this GST system)
@@ -1435,13 +1435,18 @@ function generateBill(apptId){
     else if(a.taxTreatment && (a.taxTreatment.includes('Exempt') || a.taxTreatment.includes('Unregistered'))) treatment = 'exempt';
     else treatment = 'intra';
 
+    const storedGstAmount = a.gstAmount !== undefined ? Number(a.gstAmount) : ((Number(a.cgst) || 0) + (Number(a.sgst) || 0) + (Number(a.igst) || 0));
+    const computedFinal = (a.finalAmount !== undefined && Number(a.finalAmount) > 0 && Number(a.finalAmount) >= taxableAmount)
+      ? Number(a.finalAmount)
+      : Math.round((taxableAmount + storedGstAmount) * 100) / 100;
+
     tax = {
       gstRate: a.gstRate !== undefined ? a.gstRate : 5,
       cgst: a.cgst !== undefined ? a.cgst : 0,
       sgst: a.sgst !== undefined ? a.sgst : 0,
       igst: a.igst !== undefined ? a.igst : 0,
-      gstAmount: a.gstAmount !== undefined ? a.gstAmount : 0,
-      finalTotal: a.amount || (taxableAmount + (a.gstAmount || 0)),
+      gstAmount: storedGstAmount,
+      finalTotal: computedFinal,
       treatmentLabel: a.taxTreatment || 'Intra-State (CGST 2.5% + SGST 2.5%)'
     };
   } else {
@@ -1471,10 +1476,14 @@ function generateBill(apptId){
     a.sgst = tax.sgst;
     a.igst = tax.igst;
     a.taxTreatment = tax.treatmentLabel;
-    a.amount = tax.finalTotal;
+    a.servicePrice = servicePrice;
+    a.finalAmount = tax.finalTotal;
+    if (!a.amount) a.amount = servicePrice;
     saveDB();
     apiUpdateApptFull(apptId, {
       billNumber: a.billNumber,
+      servicePrice,
+      finalAmount: tax.finalTotal,
       serviceDiscount,
       taxableAmount,
       gstRate: tax.gstRate,
@@ -1549,7 +1558,6 @@ function generateBill(apptId){
   $('bill-stylist').textContent   = a.stylistName || staff?.name || 'Any Available';
   $('bill-date').textContent      = formatDate(a.date);
   $('bill-time').textContent      = formatTime(a.time);
-  $('bill-duration').textContent  = `${a.duration || svc?.duration || '—'} min`;
   $('bill-pay-mode').textContent  = a.paymentMethod || 'UPI';
   $('bill-pay-status').textContent= a.paymentStatus || 'Paid';
 
@@ -1665,7 +1673,7 @@ function recalcBillTax(){
 
   // Persist updated calculation to MongoDB appointment record and local DB
   if(apptId){
-    const a = DB.appointments.find(x => x.id === apptId);
+    const a = DB.appointments.find(x => (x._id && String(x._id) === String(apptId)) || String(x.id) === String(apptId));
     if(a){
       a.serviceDiscount = serviceDiscount;
       a.taxableAmount = taxableAmount;
@@ -1675,7 +1683,7 @@ function recalcBillTax(){
       a.sgst = tax.sgst;
       a.igst = tax.igst;
       a.taxTreatment = tax.treatmentLabel;
-      a.amount = tax.finalTotal;
+      a.finalAmount = tax.finalTotal;
       saveDB();
     }
     apiUpdateApptFull(apptId, {
@@ -1687,6 +1695,7 @@ function recalcBillTax(){
       sgst: tax.sgst,
       igst: tax.igst,
       taxTreatment: tax.treatmentLabel,
+      finalAmount: tax.finalTotal,
       paymentStatus: 'Paid'
     }).catch(() => {});
   }
@@ -1707,7 +1716,6 @@ function printBill(){
   const stylist      = $('bill-stylist')?.textContent   || '';
   const date         = $('bill-date')?.textContent      || '';
   const time         = $('bill-time')?.textContent      || '';
-  const duration     = $('bill-duration')?.textContent  || '';
   const payMode      = $('bill-pay-mode')?.textContent  || 'UPI';
   const price        = $('bill-price')?.textContent     || '';
   const discount     = $('bill-discount')?.textContent  || '';
@@ -1780,8 +1788,8 @@ function printBill(){
     <div style="font-size:10px;margin-top:2px">Mig34 1st Floor, KKHB Colony, Adichunchanagiri Road,</div>
     <div style="font-size:10px">RMP Quarters Rd, LIG 3rd Stage, Kuvempu Nagara,</div>
     <div style="font-size:10px">Mysuru, Karnataka 570023</div>
-    <div style="font-size:10px">Ph: +91 98765 43210</div>
-    ${isRegistered ? `<div style="font-size:10px">GSTIN: ${DB.businessConfig?.gstin || '29AAACS1234A1Z5'}</div>` : ''}
+    <div style="font-size:10px">Ph: +91 95918 17071</div>
+    ${isRegistered ? `<div style="font-size:10px">GSTIN: ${DB.businessConfig?.gstin || '29DMUPN1105E1ZY'}</div>` : ''}
   </div>
 
   <div class="dline"></div>
@@ -1810,7 +1818,6 @@ function printBill(){
   <div class="row"><span>Stylist</span><span>${stylist}</span></div>
   <div class="row"><span>Date</span><span>${date}</span></div>
   <div class="row"><span>Time</span><span>${time}</span></div>
-  <div class="row"><span>Duration</span><span>${duration}</span></div>
   <div class="row"><span>Payment</span><span>${payMode}</span></div>
 
   <div class="line"></div>
